@@ -35,9 +35,18 @@ sis257_miskila/
 
 Requisitos: Docker Desktop iniciado.
 
+Para una instalación nueva, copia `backend_miskila/.env.sample` como `backend_miskila/.env` y reemplaza las contraseñas locales antes de levantar los servicios.
+
 ```powershell
 docker compose up --build -d
 ```
+
+Antes del primer arranque puede definir las variables sensibles en `backend_miskila/.env`. Como mínimo:
+
+- `POSTGRES_PASSWORD`
+- `JWT_SECRET`
+- `SEED_ADMIN_CELULAR`
+- `SEED_ADMIN_CONTRASENA`
 
 La aplicación queda disponible en:
 
@@ -58,6 +67,15 @@ Para eliminar también los datos de PostgreSQL:
 
 ```powershell
 docker compose down -v
+```
+
+Comandos útiles:
+
+```powershell
+docker compose ps
+docker compose logs backend
+docker compose logs frontend
+docker compose logs database
 ```
 
 ## Ejecución local sin Docker para la aplicación
@@ -81,11 +99,11 @@ npm.cmd run dev
 ## Usuario administrador de prueba
 
 ```text
-Celular: 70000000
-Contraseña: local_admin_password
+Celular: 78945612
+Contraseña: admin123
 ```
 
-Estas credenciales corresponden al seed local y deben cambiarse antes de publicar el sistema.
+Estas son las credenciales de la configuración Docker local actual. Cambia `SEED_ADMIN_CELULAR` y `SEED_ADMIN_CONTRASENA` antes del primer arranque si necesitas credenciales propias.
 
 ## Reglas principales
 

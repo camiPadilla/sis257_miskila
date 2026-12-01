@@ -11,6 +11,7 @@ import { ReembolsoModelo } from './entities/reembolso.entity.js';
 import { SancionModelo } from './entities/sancion.entity.js';
 import { UsuarioModelo } from './entities/usuario.entity.js';
 import { InicialMiskila1774300000000 } from './migrations/1774300000000-inicial-miskila.js';
+import { DescripcionPresentacion1796000000000 } from './migrations/1796000000000-descripcion-presentacion.js';
 
 export const entidadesMiskila = [
   UsuarioModelo, SancionModelo, ProductoModelo, PresentacionModelo,
@@ -25,5 +26,5 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASSWORD ?? 'local_dev_password',
   database: process.env.DB_NAME ?? 'sis257_miskila',
   entities: entidadesMiskila,
-  migrations: [InicialMiskila1774300000000],
+  migrations: [InicialMiskila1774300000000, DescripcionPresentacion1796000000000],
 });

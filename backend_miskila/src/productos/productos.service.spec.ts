@@ -11,8 +11,12 @@ describe('ProductosService', () => {
     findOneBy: vi.fn(),
     create: vi.fn(),
     save: vi.fn(),
+    manager: { transaction: vi.fn() },
   };
   const presentacionesRepository = { find: vi.fn(), findOneBy: vi.fn(), create: vi.fn(), save: vi.fn() };
+  const productosTransaccionales = { create: vi.fn(), save: vi.fn() };
+  const presentacionesTransaccionales = { create: vi.fn(), save: vi.fn() };
+  const managerTransaccional = { getRepository: vi.fn() };
   let service: ProductosService;
 
   beforeEach(async () => {
@@ -40,6 +44,33 @@ describe('ProductosService', () => {
     await expect(service.create({ nombre: 'Torta de chocolate', categoria: 'tortas', pausado: false })).resolves.toMatchObject({
       nombre: 'Torta de chocolate',
     });
+  });
+
+  it('creates the product and its presentations in one transaction', async () => {
+    productosTransaccionales.create.mockImplementation((value) => value);
+    productosTransaccionales.save.mockImplementation(async (value) => ({ ...value, idProducto: 1 }));
+    presentacionesTransaccionales.create.mockImplementation((value) => value);
+    presentacionesTransaccionales.save.mockImplementation(async (value) => value);
+    managerTransaccional.getRepository.mockImplementation((entity) =>
+      entity === ProductoModelo ? productosTransaccionales : presentacionesTransaccionales,
+    );
+    productosRepository.manager.transaction.mockImplementation(async (operation) =>
+      operation(managerTransaccional),
+    );
+
+    await service.create(
+      { nombre: 'Torta de chocolate' },
+      [{ nombre: 'Pequeña', descripcion: 'Alcanza para 8 personas', precio: '25.00', puntos: 20 }],
+    );
+
+    expect(productosRepository.manager.transaction).toHaveBeenCalledOnce();
+    expect(presentacionesTransaccionales.save).toHaveBeenCalledWith([
+      expect.objectContaining({
+        nombre: 'Pequeña',
+        descripcion: 'Alcanza para 8 personas',
+        producto: expect.objectContaining({ idProducto: 1 }),
+      }),
+    ]);
   });
 
   it('pauses a product instead of deleting it', async () => {

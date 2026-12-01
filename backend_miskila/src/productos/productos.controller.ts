@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { Body, BadRequestException, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { ArrayMinSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AuthPublic } from '../auth/decorators/auth-public.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
@@ -7,8 +8,8 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { RolUsuario } from '../database/entities/usuario.entity.js';
 import { ProductosService } from './productos.service.js';
 
-class ProductoDto { @IsString() @MaxLength(100) nombre!: string; @IsOptional() @IsString() @MaxLength(255) descripcion?: string; @IsString() @MaxLength(50) categoria!: string; @IsOptional() @IsString() @MaxLength(255) imagen?: string; @IsOptional() @IsBoolean() pausado?: boolean; }
-class PresentacionDto { @IsString() @MaxLength(50) nombre!: string; @IsOptional() @IsInt() @Min(1) cantidadPersonas?: number; @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) precio?: number | null; @IsInt() @Min(0) puntos!: number; @IsOptional() @IsBoolean() activa?: boolean; }
+class PresentacionDto { @IsString() @MaxLength(50) nombre!: string; @IsOptional() @IsString() @MaxLength(255) descripcion?: string; @IsOptional() @IsInt() @Min(1) cantidadPersonas?: number; @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) precio?: number | null; @IsInt() @Min(0) puntos!: number; @IsOptional() @IsBoolean() activa?: boolean; }
+class ProductoDto { @IsString() @MaxLength(100) nombre!: string; @IsOptional() @IsString() @MaxLength(255) descripcion?: string; @IsString() @MaxLength(50) categoria!: string; @IsOptional() @IsString() @MaxLength(255) imagen?: string; @IsOptional() @IsBoolean() pausado?: boolean; @IsOptional() @IsBoolean() esTortaPersonalizada?: boolean; @IsOptional() @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => PresentacionDto) presentaciones?: PresentacionDto[]; }
 
 @Controller('productos')
 export class ProductosController {
@@ -16,7 +17,24 @@ export class ProductosController {
   @Get() @AuthPublic() list(@Query('categoria') categoria?: string) { return this.service.list(categoria); }
   @Get(':id') @AuthPublic() one(@Param('id', ParseIntPipe) id: number) { return this.service.findOne(id); }
   @Get(':id/presentaciones') @AuthPublic() presentations(@Param('id', ParseIntPipe) id: number) { return this.service.listPresentaciones(id); }
-  @Post() @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RolUsuario.ADMINISTRADOR) create(@Body() body: ProductoDto) { return this.service.create(body); }
+  @Post() @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RolUsuario.ADMINISTRADOR) create(@Body() body: ProductoDto) {
+    const { presentaciones, esTortaPersonalizada, ...producto } = body;
+    if (esTortaPersonalizada && body.categoria.toLocaleUpperCase() !== 'TORTAS') {
+      throw new BadRequestException('Solo una torta puede marcarse como personalizada.');
+    }
+    if (presentaciones?.some(({ precio }) => precio == null) && !esTortaPersonalizada) {
+      throw new BadRequestException('El precio solo puede quedar vacío para una torta personalizada.');
+    }
+    const presentacionesConPrecio = presentaciones?.map((presentacion) => ({
+      nombre: presentacion.nombre,
+      descripcion: presentacion.descripcion,
+      cantidadPersonas: presentacion.cantidadPersonas,
+      precio: esTortaPersonalizada ? null : presentacion.precio?.toFixed(2),
+      puntos: presentacion.puntos,
+      activa: presentacion.activa,
+    }));
+    return this.service.create(producto, presentacionesConPrecio);
+  }
   @Patch(':id') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RolUsuario.ADMINISTRADOR) update(@Param('id', ParseIntPipe) id: number, @Body() body: Partial<ProductoDto>) { return this.service.update(id, body); }
   @Patch(':id/pausar') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RolUsuario.ADMINISTRADOR) pause(@Param('id', ParseIntPipe) id: number) { return this.service.update(id, { pausado: true }); }
   @Patch(':id/reactivar') @UseGuards(JwtAuthGuard, RolesGuard) @Roles(RolUsuario.ADMINISTRADOR) activate(@Param('id', ParseIntPipe) id: number) { return this.service.update(id, { pausado: false }); }

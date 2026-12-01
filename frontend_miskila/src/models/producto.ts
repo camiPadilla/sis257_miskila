@@ -11,6 +11,7 @@ export interface Producto {
 export interface Presentacion {
   idPresentacion: number
   nombre: string
+  descripcion: string | null
   cantidadPersonas: number | null
   precio: string | null
   puntos?: number

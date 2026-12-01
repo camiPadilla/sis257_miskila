@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { entidadesMiskila } from './database/data-source.js';
 import { InicialMiskila1774300000000 } from './database/migrations/1774300000000-inicial-miskila.js';
+import { DescripcionPresentacion1796000000000 } from './database/migrations/1796000000000-descripcion-presentacion.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { CapacidadModule } from './capacidad/capacidad.module.js';
@@ -35,7 +36,7 @@ import { SancionesModule } from './sanciones/sanciones.module.js';
           password: config.getOrThrow<string>('DB_PASSWORD'),
           database: config.getOrThrow<string>('DB_NAME'),
           entities: entidadesMiskila,
-          migrations: [InicialMiskila1774300000000],
+          migrations: [InicialMiskila1774300000000, DescripcionPresentacion1796000000000],
           migrationsRun: config.get<string>('RUN_MIGRATIONS', 'true') === 'true',
           synchronize: false,
         };

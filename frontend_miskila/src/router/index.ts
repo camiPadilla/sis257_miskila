@@ -4,8 +4,10 @@ import CatalogoView from '../views/CatalogoView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior: (to) => to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0 },
   routes: [
     { path: '/', name: 'inicio', component: CatalogoView },
+    { path: '/catalogo', name: 'catalogo', component: () => import('../views/MenuView.vue') },
     { path: '/login', name: 'login', component: () => import('../views/LoginView.vue') },
     { path: '/registro', name: 'registro', component: () => import('../views/RegistroView.vue') },
     { path: '/completar-nombre', name: 'completar-nombre', component: () => import('../views/CompletarNombreView.vue'), meta: { requiresAuth: true } },
@@ -20,6 +22,7 @@ const router = createRouter({
     { path: '/admin/pedidos/:id/pago', name: 'verificacion-pago', component: () => import('../views/VerificacionPagoView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/reembolsos', name: 'admin-reembolsos', component: () => import('../views/ReembolsosView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/productos', name: 'admin-productos', component: () => import('../views/ProductosAdminCrudView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
+    { path: '/admin/productos/nuevo', name: 'admin-producto-nuevo', component: () => import('../views/NuevoProductoAdminView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/capacidad', name: 'admin-capacidad', component: () => import('../views/CapacidadView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/clientes', name: 'admin-clientes', component: () => import('../views/ClientesView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/reportes', name: 'admin-reportes', component: () => import('../views/ReportesView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },

@@ -30,7 +30,6 @@ async function seed() {
       { nombre: 'Empanadas', categoria: 'empanadas', descripcion: 'Empanadas recién elaboradas.' },
       { nombre: 'Pays', categoria: 'pays', descripcion: 'Pays preparados bajo pedido.' },
       { nombre: 'Cupcakes', categoria: 'cupcakes', descripcion: 'Cupcakes decorados.' },
-      { nombre: 'Torta tres leches', categoria: 'tortas', descripcion: 'Torta tres leches por tamaño.' },
       { nombre: 'Torta personalizada', categoria: 'tortas', descripcion: 'Cotización personalizada por WhatsApp.' },
     ];
     for (const item of catalogo) {
