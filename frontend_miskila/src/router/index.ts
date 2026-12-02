@@ -21,10 +21,10 @@ const router = createRouter({
     { path: '/panel/puntos', name: 'puntos-dia', component: () => import('../views/CapacidadView.vue'), meta: { requiresAuth: true, roles: ['empleado', 'administrador'] } },
     { path: '/admin/pedidos/:id/pago', name: 'verificacion-pago', component: () => import('../views/VerificacionPagoView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/reembolsos', name: 'admin-reembolsos', component: () => import('../views/ReembolsosView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
-    { path: '/admin/productos', name: 'admin-productos', component: () => import('../views/ProductosAdminCrudView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/productos/nuevo', name: 'admin-producto-nuevo', component: () => import('../views/NuevoProductoAdminView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
+    { path: '/admin/productos/:id/editar', name: 'admin-producto-editar', component: () => import('../views/NuevoProductoAdminView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
     { path: '/admin/capacidad', name: 'admin-capacidad', component: () => import('../views/CapacidadView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
-    { path: '/admin/clientes', name: 'admin-clientes', component: () => import('../views/ClientesView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
+    { path: '/admin/clientes', name: 'admin-clientes', component: () => import('../views/ClientesView.vue'), meta: { requiresAuth: true, roles: ['empleado', 'administrador'] } },
     { path: '/admin/reportes', name: 'admin-reportes', component: () => import('../views/ReportesView.vue'), meta: { requiresAuth: true, roles: ['administrador'] } },
   ],
 })

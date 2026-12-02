@@ -7,7 +7,7 @@ const router = useRouter()
 function abrirCategoria(category: string) {
   void router.push({
     name: 'catalogo',
-    query: category === 'Todas' ? {} : { categoria: category },
+    query: category === 'todas' ? {} : { categoria: category },
   })
 }
 </script>
@@ -23,7 +23,7 @@ function abrirCategoria(category: string) {
 
     <section class="home-category-section container" aria-labelledby="home-products-heading">
       <h2 id="home-products-heading" class="landing-script home-products-heading">Nuestros productos</h2>
-      <CategoriaCarousel selected-category="Todas" show-images @select="abrirCategoria" />
+      <CategoriaCarousel selected-category="todas" show-images @select="abrirCategoria" />
     </section>
 
     <section class="landing-about">

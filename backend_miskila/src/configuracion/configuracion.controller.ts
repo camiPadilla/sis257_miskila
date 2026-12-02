@@ -12,10 +12,13 @@ export class ConfiguracionController {
   }
 
   private isPurchaseOpen(date: Date) {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: NEGOCIO_CONFIG.zonaHoraria, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date);
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: NEGOCIO_CONFIG.zonaHoraria, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
     const weekday = parts.find((part) => part.type === 'weekday')?.value;
-    const hour = Number(parts.find((part) => part.type === 'hour')?.value);
-    const minute = Number(parts.find((part) => part.type === 'minute')?.value);
-    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday ?? '') && (hour < 18 || (hour === 18 && minute === 0));
+    const hour = parts.find((part) => part.type === 'hour')?.value?.padStart(2, '0');
+    const minute = parts.find((part) => part.type === 'minute')?.value?.padStart(2, '0');
+    const time = `${hour}:${minute}`;
+    return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(weekday ?? '')
+      && time >= NEGOCIO_CONFIG.horaCompraInicio
+      && time < NEGOCIO_CONFIG.horaCompraFin;
   }
 }

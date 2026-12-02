@@ -14,9 +14,15 @@ class MotivoDto { @IsString() @MaxLength(200) motivo!: string; @IsOptional() idP
 @Roles(RolUsuario.ADMINISTRADOR)
 export class UsuariosController {
   constructor(private readonly service: UsuariosAdminService) {}
-  @Get() list(@Query('buscar') buscar?: string, @Query('rol') rol?: RolUsuario) { return this.service.list(buscar, rol); }
+  @Get() @Roles(RolUsuario.EMPLEADO, RolUsuario.ADMINISTRADOR)
+  list(@Req() req: { user: { rol: RolUsuario } }, @Query('buscar') buscar?: string, @Query('rol') rol?: RolUsuario) {
+    return this.service.list(buscar, req.user.rol === RolUsuario.EMPLEADO ? RolUsuario.CLIENTE : rol);
+  }
   @Get(':id') one(@Param('id', ParseIntPipe) id: number) { return this.service.one(id); }
-  @Get(':id/pedidos') orders(@Param('id', ParseIntPipe) id: number) { return this.service.orders(id); }
+  @Get(':id/pedidos') @Roles(RolUsuario.EMPLEADO, RolUsuario.ADMINISTRADOR)
+  orders(@Req() req: { user: { rol: RolUsuario } }, @Param('id', ParseIntPipe) id: number) {
+    return this.service.orders(id, req.user.rol);
+  }
   @Post() create(@Body() body: CuentaStaffDto) { return this.service.create(body); }
   @Post(':id/suspender') suspend(@Req() req: { user: { sub: number } }, @Param('id', ParseIntPipe) id: number, @Body() body: MotivoDto) { return this.service.suspend(id, body.motivo, req.user.sub); }
   @Post(':id/banear') ban(@Req() req: { user: { sub: number } }, @Param('id', ParseIntPipe) id: number, @Body() body: MotivoDto) { return this.service.ban(id, body.motivo, req.user.sub, body.idPedido); }

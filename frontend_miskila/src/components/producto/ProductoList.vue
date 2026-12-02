@@ -3,23 +3,26 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import api from '../../plugins/axios'
 import type { Presentacion, Producto } from '../../models/producto'
-import { useCartStore } from '../../stores'
+import { useAuthStore, useCartStore } from '../../stores'
 import CategoriaCarousel from '../CategoriaCarousel.vue'
+import { categoriasProducto, etiquetaCategoria } from '../../helpers/categorias'
+import { normalizarDescripcionPresentacion, normalizarNombreTamano } from '../../helpers/presentaciones'
 
 const productos = ref<Producto[]>([])
-const categoriaSeleccionada = ref('Todas')
+const categoriaSeleccionada = ref('todas')
 const cargando = ref(true)
 const error = ref('')
 const route = useRoute()
+const auth = useAuthStore()
 const cart = useCartStore()
 
-const productosVisibles = computed(() => categoriaSeleccionada.value === 'Todas'
+const productosVisibles = computed(() => categoriaSeleccionada.value === 'todas'
   ? productos.value
   : productos.value.filter((producto) => producto.categoria.toLowerCase() === categoriaSeleccionada.value.toLowerCase()))
 
 function seleccionarCategoria(categoria: string) {
   categoriaSeleccionada.value = categoria
-  const destino = categoria === 'Todas' ? '#catalogo' : '#productos-categoria'
+  const destino = categoria === 'todas' ? '#catalogo' : '#productos-categoria'
   document.querySelector(destino)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
@@ -50,9 +53,11 @@ async function cargarCatalogo() {
 
 onMounted(() => {
   const categoriaSolicitada = route.query.categoria
-  const categoriasDisponibles = ['Tortas', 'Masitas', 'Rollos', 'Empanadas', 'Pays', 'Cupcakes']
-  if (typeof categoriaSolicitada === 'string' && categoriasDisponibles.includes(categoriaSolicitada)) {
-    categoriaSeleccionada.value = categoriaSolicitada
+  const categoriaNormalizada = typeof categoriaSolicitada === 'string'
+    ? categoriaSolicitada.toLocaleLowerCase()
+    : ''
+  if (categoriasProducto.some((categoria) => categoria.valor === categoriaNormalizada)) {
+    categoriaSeleccionada.value = categoriaNormalizada
   }
   cargarCatalogo()
 })
@@ -62,19 +67,25 @@ onMounted(() => {
   <section id="catalogo" class="catalog-section container py-5" aria-labelledby="catalogo-titulo">
     <div class="section-heading text-center mb-4">
       <span class="eyebrow">Pastelería Miskila</span>
-      <h1 id="catalogo-titulo">Nuestro Menú</h1>
+      <h1 id="catalogo-titulo" class="text-uppercase">Nuestro Menu</h1>
       <p>Explora nuestras categorías, elige tu postre favorito y personalízalo a tu gusto. ¡Pide en línea fácil y rápido!</p>
     </div>
-    <CategoriaCarousel :selected-category="categoriaSeleccionada" @select="seleccionarCategoria" />
+    <CategoriaCarousel
+      class="menu-category-grid"
+      :selected-category="categoriaSeleccionada"
+      show-images
+      layout="grid"
+      @select="seleccionarCategoria"
+    />
     <div id="productos-categoria" class="category-products-header">
       <span class="category-products-title">
-        {{ categoriaSeleccionada === 'Todas' ? 'Todos los productos' : categoriaSeleccionada }}
+        {{ categoriaSeleccionada === 'todas' ? 'Todos los productos' : etiquetaCategoria(categoriaSeleccionada) }}
       </span>
       <button
-        v-if="categoriaSeleccionada !== 'Todas'"
+        v-if="categoriaSeleccionada !== 'todas'"
         class="btn btn-outline-primary rounded-pill px-3"
         type="button"
-        @click="seleccionarCategoria('Todas')"
+        @click="seleccionarCategoria('todas')"
       >
         Mostrar todos
       </button>
@@ -87,7 +98,7 @@ onMounted(() => {
         <article class="card h-100 border-0 producto-card">
           <div class="product-image-wrap">
             <img class="card-img-top producto-imagen" :src="producto.imagen || '/images/placeholder-producto.svg'" :alt="producto.nombre" />
-            <span class="product-category">{{ producto.categoria }}</span>
+            <span class="product-category">{{ etiquetaCategoria(producto.categoria) }}</span>
           </div>
           <div class="card-body d-flex flex-column">
             <h2 class="h5 fw-bold mb-2">{{ producto.nombre }}</h2>
@@ -98,10 +109,18 @@ onMounted(() => {
             <p v-else class="product-price mb-3">Precio a coordinar</p>
             <ul class="presentation-list list-group list-group-flush small rounded mb-3">
               <li v-for="presentacion in producto.presentaciones" :key="presentacion.idPresentacion" class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
-                <span>{{ presentacion.nombre }}<span v-if="presentacion.cantidadPersonas"> · {{ presentacion.cantidadPersonas }} personas</span><span v-if="presentacion.descripcion" class="d-block text-secondary">{{ presentacion.descripcion }}</span><span class="d-block text-secondary">{{ mostrarPrecio(presentacion.precio) }}</span></span>
-                <button class="btn btn-sm btn-primary rounded-pill text-nowrap" type="button" :disabled="producto.pausado" @click="cart.add({ idPresentacion: presentacion.idPresentacion, nombreProducto: producto.nombre, nombrePresentacion: presentacion.nombre, cantidadPersonas: presentacion.cantidadPersonas, precio: presentacion.precio === null ? null : Number(presentacion.precio) })">Agregar</button>
+                <span>{{ normalizarNombreTamano(presentacion.nombre) }}<span v-if="presentacion.cantidadPersonas"> · {{ presentacion.cantidadPersonas }} personas</span><span v-if="presentacion.descripcion" class="d-block text-secondary">{{ normalizarDescripcionPresentacion(presentacion.descripcion) }}</span><span class="d-block text-secondary">{{ mostrarPrecio(presentacion.precio) }}</span></span>
+                <button class="btn btn-sm btn-primary rounded-pill text-nowrap" type="button" :disabled="producto.pausado" @click="cart.add({ idPresentacion: presentacion.idPresentacion, nombreProducto: producto.nombre, nombrePresentacion: normalizarNombreTamano(presentacion.nombre), cantidadPersonas: presentacion.cantidadPersonas, precio: presentacion.precio === null ? null : Number(presentacion.precio) })">Agregar</button>
               </li>
             </ul>
+            <router-link
+              v-if="auth.user?.rol === 'administrador'"
+              class="btn btn-sm btn-outline-primary rounded-pill align-self-start"
+              :to="{ name: 'admin-producto-editar', params: { id: producto.idProducto } }"
+              :aria-label="`Editar ${producto.nombre}`"
+            >
+              <span aria-hidden="true">✎</span> Editar
+            </router-link>
             <p v-if="producto.pausado" class="small text-secondary mb-0">Este producto no está disponible por ahora.</p>
           </div>
         </article>

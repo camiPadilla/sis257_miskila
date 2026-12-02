@@ -3,6 +3,7 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { NEGOCIO_CONFIG } from '../common/config/negocio.config.js';
 import { ReglaNegocioException } from '../common/errors/regla-negocio.exception.js';
+import { fechaEnZonaHoraria, fechaHoraEnZonaHoraria } from '../common/utils/fecha-hora-negocio.util.js';
 import { CapacidadDiaModelo } from '../database/entities/capacidad-dia.entity.js';
 import { DetallePedidoModelo } from '../database/entities/detalle-pedido.entity.js';
 import { EstadoPago, PagoModelo } from '../database/entities/pago.entity.js';
@@ -23,15 +24,18 @@ export class PedidosService {
   ) {}
 
   private now() { return new Date(); }
-  private businessParts(date: Date) { return new Intl.DateTimeFormat('en-US', { timeZone: NEGOCIO_CONFIG.zonaHoraria, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date); }
-  private isPurchaseOpen(date: Date) { const p = this.businessParts(date); const day = p.find((x) => x.type === 'weekday')?.value; const hour = Number(p.find((x) => x.type === 'hour')?.value); const minute = Number(p.find((x) => x.type === 'minute')?.value); return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(day ?? '') && (hour < 18 || (hour === 18 && minute === 0)); }
+  private businessParts(date: Date) { return new Intl.DateTimeFormat('en-US', { timeZone: NEGOCIO_CONFIG.zonaHoraria, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date); }
+  private isPurchaseOpen(date: Date) { const p = this.businessParts(date); const day = p.find((x) => x.type === 'weekday')?.value; const hour = p.find((x) => x.type === 'hour')?.value?.padStart(2, '0'); const minute = p.find((x) => x.type === 'minute')?.value?.padStart(2, '0'); const time = `${hour}:${minute}`; return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].includes(day ?? '') && time >= NEGOCIO_CONFIG.horaCompraInicio && time < NEGOCIO_CONFIG.horaCompraFin; }
   private fail(codigo: string, message: string): never { throw new ReglaNegocioException(codigo, message); }
   private validateSchedule(fecha: string, hora: string, now: Date) {
-    const delivery = new Date(`${fecha}T${hora}:00`);
-    if (Number.isNaN(delivery.getTime())) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
+    const delivery = fechaHoraEnZonaHoraria(fecha, hora, NEGOCIO_CONFIG.zonaHoraria);
+    if (!delivery) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
     if (delivery.getTime() < now.getTime() + NEGOCIO_CONFIG.anticipacionMinimaHoras * 3600000) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
-    const today = new Date(now); today.setHours(0, 0, 0, 0); const max = new Date(today); max.setDate(max.getDate() + NEGOCIO_CONFIG.anticipacionMaximaDias);
-    const day = new Date(`${fecha}T00:00:00`); if (day > max || day < today) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
+    const today = fechaEnZonaHoraria(now, NEGOCIO_CONFIG.zonaHoraria);
+    const max = new Date(`${today}T00:00:00.000Z`);
+    max.setUTCDate(max.getUTCDate() + NEGOCIO_CONFIG.anticipacionMaximaDias);
+    const fechaMaxima = max.toISOString().slice(0, 10);
+    if (fecha > fechaMaxima || fecha < today) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
     const [hour, minute] = hora.split(':').map(Number); if (hour < 7 || hour > 20 || (hour === 20 && minute > 0)) this.fail('FECHA_ENTREGA_INVALIDA', 'La fecha u hora de entrega elegida no es válida.');
   }
 

@@ -52,6 +52,7 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('miskilaUser', JSON.stringify(data.usuario))
     },
     logout() {
+      useCartStore().clear()
       this.user = null
       this.token = null
       localStorage.removeItem('miskilaAccessToken')

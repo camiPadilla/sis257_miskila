@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { categoriasProducto } from '../helpers/categorias'
 
 withDefaults(defineProps<{
   selectedCategory: string
   showImages?: boolean
+  layout?: 'carousel' | 'grid'
 }>(), {
   showImages: false,
+  layout: 'carousel',
 })
 
 const emit = defineEmits<{
@@ -14,13 +17,8 @@ const emit = defineEmits<{
 
 const categoriasContainer = ref<HTMLElement | null>(null)
 const categorias = [
-  { nombre: 'Todas', etiqueta: 'Todos', icono: '🍰', imagen: '/images/categorias/Todos.jpg' },
-  { nombre: 'Tortas', etiqueta: 'Tortas', icono: '🎂', imagen: '/images/categorias/TortasCategoria.jpg' },
-  { nombre: 'Masitas', etiqueta: 'Masitas', icono: '🧁', imagen: '/images/categorias/MasitasCategoria.jpg' },
-  { nombre: 'Rollos', etiqueta: 'Rollos y queques', icono: '🥐', imagen: '/images/categorias/RolloQuequesCategoria.jpg' },
-  { nombre: 'Empanadas', etiqueta: 'Empanadas', icono: '🥟', imagen: '/images/categorias/EmpanadasCategoria.jpg' },
-  { nombre: 'Pays', etiqueta: 'Pays', icono: '🥧', imagen: '/images/categorias/PaysCategoria.jpg' },
-  { nombre: 'Cupcakes', etiqueta: 'Cupcakes', icono: '🧁', imagen: '/images/categorias/CupcakesCategoria.jpg' },
+  { valor: 'todas', etiqueta: 'Todos', icono: '🍰', imagen: '/images/categorias/Todos.jpg' },
+  ...categoriasProducto,
 ]
 
 function moverCategorias(direccion: number) {
@@ -36,18 +34,31 @@ function moverCategorias(direccion: number) {
 
 <template>
   <div class="category-carousel">
-    <button class="category-carousel-control category-carousel-prev" type="button" aria-label="Ver categorías anteriores" @click="moverCategorias(-1)">‹</button>
-    <div ref="categoriasContainer" class="category-cards" aria-label="Categorías del catálogo">
+    <button
+      v-if="layout === 'carousel'"
+      class="category-carousel-control category-carousel-prev"
+      type="button"
+      aria-label="Ver categorías anteriores"
+      @click="moverCategorias(-1)"
+    >
+      ‹
+    </button>
+    <div
+      ref="categoriasContainer"
+      class="category-cards"
+      :class="{ 'category-cards-grid': layout === 'grid' }"
+      aria-label="Categorías del catálogo"
+    >
       <button
         v-for="categoria in categorias"
-        :key="categoria.nombre"
+        :key="categoria.valor"
         class="category-card"
         :class="{
-          active: selectedCategory === categoria.nombre,
+          active: selectedCategory === categoria.valor,
           'category-card-with-image': showImages && categoria.imagen,
         }"
         type="button"
-        @click="emit('select', categoria.nombre)"
+        @click="emit('select', categoria.valor)"
       >
         <img
           v-if="showImages && categoria.imagen"
@@ -59,10 +70,18 @@ function moverCategorias(direccion: number) {
         <span v-else class="category-card-icon" aria-hidden="true">{{ categoria.icono }}</span>
         <span class="category-card-title">{{ categoria.etiqueta }}</span>
         <span v-if="!showImages || !categoria.imagen" class="category-card-action">
-          {{ categoria.nombre === 'Todas' ? 'Ver todo' : 'Ver productos' }}
+          {{ categoria.valor === 'todas' ? 'Ver todo' : 'Ver productos' }}
         </span>
       </button>
     </div>
-    <button class="category-carousel-control category-carousel-next" type="button" aria-label="Ver categorías siguientes" @click="moverCategorias(1)">›</button>
+    <button
+      v-if="layout === 'carousel'"
+      class="category-carousel-control category-carousel-next"
+      type="button"
+      aria-label="Ver categorías siguientes"
+      @click="moverCategorias(1)"
+    >
+      ›
+    </button>
   </div>
 </template>

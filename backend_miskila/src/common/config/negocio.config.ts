@@ -1,7 +1,7 @@
 export const NEGOCIO_CONFIG = {
   zonaHoraria: 'America/La_Paz',
-  horaCompraInicio: '09:00',
-  horaCompraFin: '18:00',
+  horaCompraInicio: '06:00',
+  horaCompraFin: '22:00',
   horaEntregaInicio: '07:00',
   horaEntregaFin: '20:00',
   anticipacionMinimaHoras: 24,
