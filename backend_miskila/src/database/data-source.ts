@@ -25,6 +25,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USERNAME ?? 'postgres',
   password: process.env.DB_PASSWORD ?? 'local_dev_password',
   database: process.env.DB_NAME ?? 'sis257_miskila',
+  ssl: { rejectUnauthorized: false },
   entities: entidadesMiskila,
   migrations: [InicialMiskila1774300000000, DescripcionPresentacion1796000000000],
 });

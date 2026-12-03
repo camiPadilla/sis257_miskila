@@ -35,6 +35,7 @@ import { SancionesModule } from './sanciones/sanciones.module.js';
           username: config.getOrThrow<string>('DB_USERNAME'),
           password: config.getOrThrow<string>('DB_PASSWORD'),
           database: config.getOrThrow<string>('DB_NAME'),
+          ssl: { rejectUnauthorized: false },
           entities: entidadesMiskila,
           migrations: [InicialMiskila1774300000000, DescripcionPresentacion1796000000000],
           migrationsRun: config.get<string>('RUN_MIGRATIONS', 'true') === 'true',
